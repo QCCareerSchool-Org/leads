@@ -5,6 +5,9 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import type { JsonValue } from '#src/domain/json.mjs';
 import type { SchoolName } from '#src/domain/school.mjs';
 import { parseIpAddress } from '#src/lib/ipAddress.mjs';
+import type { LeadColumnWithLength } from '#src/lib/leadColumnLengths.mjs';
+import { leadColumnLengths } from '#src/lib/leadColumnLengths.mjs';
+import { nullIfTooLong } from '#src/lib/nullIfTooLong.mjs';
 import { pool } from '#src/pool.mjs';
 import { torontoDateTime } from './torontoDateTime.js';
 import { createUUID, uuidToBin } from './uuid.mjs';
@@ -23,7 +26,12 @@ export interface LeadPayload {
   city: string | null;
   referrer: string | null;
   gclid: string | null;
+  gbraid: string | null;
+  wbraid: string | null;
   msclkid: string | null;
+  /** encoded Google Ads session attributes */
+  sessionAttributes: string | null;
+  userAgent: string | null;
   marketing?: {
     source: string | null;
     medium: string | null;
@@ -40,6 +48,20 @@ export interface LeadPayload {
   fbFields: JsonValue;
   userId?: number;
 }
+
+/**
+ * Returns the value if it fits in its column, otherwise null (never a truncated value), logging when a value is dropped
+ * @param name the column name
+ * @param value the value
+ * @returns the value, or null
+ */
+const nullIfTooLongForColumn = (name: LeadColumnWithLength, value: string | null): string | null => {
+  const result = nullIfTooLong(value, leadColumnLengths[name]);
+  if (value && result === null) {
+    console.warn(`${name} is ${value.length} characters, which is longer than ${leadColumnLengths[name]}; storing null instead`);
+  }
+  return result;
+};
 
 interface CountryRow extends RowDataPacket {
   code: string;
@@ -103,8 +125,12 @@ export const storeLead = async (leadPayload: LeadPayload): Promise<Result<string
         leadPayload.browserVersion,
         leadPayload.os,
         leadPayload.mobile,
-        leadPayload.gclid,
-        leadPayload.msclkid,
+        nullIfTooLongForColumn('gclid', leadPayload.gclid),
+        nullIfTooLongForColumn('gbraid', leadPayload.gbraid),
+        nullIfTooLongForColumn('wbraid', leadPayload.wbraid),
+        nullIfTooLongForColumn('msclkid', leadPayload.msclkid),
+        nullIfTooLongForColumn('sessionAttributes', leadPayload.sessionAttributes),
+        nullIfTooLongForColumn('userAgent', leadPayload.userAgent),
         leadPayload.nonce ? uuidToBin(leadPayload.nonce) : null,
         leadPayload.fbFields === null ? null : JSON.stringify(leadPayload.fbFields),
         leadPayload.userId,
@@ -163,7 +189,11 @@ SET
   os = ?,
   mobile = ?,
   gclid = ?,
+  gbraid = ?,
+  wbraid = ?,
   msclkid = ?,
+  sessionAttributes = ?,
+  userAgent = ?,
   nonce = ?,
   fbFields = ?,
   userId = ?,
