@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { zfd } from 'zod-form-data';
 
 import { createContact } from '#src/lib/activecampaign.mjs';
+import { firstHeaderValue } from '#src/lib/firstHeaderValue.mjs';
 import { getClientDetails } from '#src/lib/getClientDetails.mjs';
 import { storeLead } from '#src/lib/storeLead.mjs';
 import type { PostLeadRequest } from '../domain/postLeadRequest.mjs';
@@ -150,11 +151,15 @@ export const handleLeadsPostForm = async (req: Request, res: Response): Promise<
     ? '+1' + request.telephoneNumber
     : request.telephoneNumber;
 
-  // the form's values describe the visitor even when it was submitted through a server, so they come first
-  const client = getClientDetails(
-    { ipAddress: request.ip, userAgent: request.userAgent },
-    { ipAddress: res.locals.ipAddress, userAgent: req.headers['user-agent'] },
-  );
+  const client = getClientDetails({
+    ipAddress: res.locals.ipAddress,
+    userAgent: req.headers['user-agent'],
+    clientHints: {
+      ua: firstHeaderValue(req.headers['sec-ch-ua']),
+      mobile: firstHeaderValue(req.headers['sec-ch-ua-mobile']),
+      platform: firstHeaderValue(req.headers['sec-ch-ua-platform']),
+    },
+  });
 
   const newLeadResult = await storeLead({
     ipAddress: client.ipAddress,
@@ -228,7 +233,6 @@ const schema = zfd.formData({
   'wbraid': zfd.text(z.string().optional()),
   'msclkid': zfd.text(z.string().optional()),
   'sessionAttributes': zfd.text(z.string().optional()),
-  'userAgent': zfd.text(z.string().optional()),
   'utmSource': zfd.text(z.string().optional()),
   'utmMedium': zfd.text(z.string().optional()),
   'utmCampaign': zfd.text(z.string().optional()),
@@ -241,7 +245,6 @@ const schema = zfd.formData({
   'g-recaptcha-response': zfd.text(),
   'referrer': zfd.text(z.string().optional()),
   'forward': zfd.numeric().default(1),
-  'ip': zfd.text().optional(),
 });
 
 const validate = async (requestBody: Request['body']): Promise<Result<PostLeadRequest>> => {

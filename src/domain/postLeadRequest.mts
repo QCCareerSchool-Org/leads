@@ -14,7 +14,6 @@ export interface PostLeadRequest {
   wbraid?: string;
   msclkid?: string;
   sessionAttributes?: string;
-  userAgent?: string;
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
@@ -27,5 +26,4 @@ export interface PostLeadRequest {
   'g-recaptcha-response': string;
   referrer?: string;
   forward: number;
-  ip?: string;
 }
