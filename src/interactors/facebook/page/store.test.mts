@@ -30,7 +30,7 @@ describe('store', () => {
     expect(result.success).toBe(true);
     expect(storeLeadMock).toHaveBeenCalledTimes(1);
     expect(storeLeadMock).toHaveBeenCalledWith({
-      ipAddress: '127.0.0.1',
+      ipAddress: null,
       school: 'QC Pet Studies',
       emailAddress: 'test@example.com',
       firstName: 'Jane',

@@ -30,10 +30,12 @@ export const geoLocationMiddleware: RequestHandler = (req, res, next) => {
   const provinceCode = needsProvinceCode(countryCode)
     ? getHeader('x-vercel-ip-country-region')
     : null;
-  const city = getHeader('x-vercel-ip-city');
+
+  const rawCity = getHeader('x-vercel-ip-city');
   const rawLatitude = getHeader('x-vercel-ip-latitude');
   const rawLongitude = getHeader('x-vercel-ip-longitude');
 
+  const city = rawCity === null ? null : decodeHeader(rawCity);
   const latitude = rawLatitude ? parseFloat(rawLatitude) : null;
   const longitude = rawLongitude ? parseFloat(rawLongitude) : null;
 
@@ -48,6 +50,15 @@ export const geoLocationMiddleware: RequestHandler = (req, res, next) => {
   res.locals.geoLocation = geoLocation;
 
   next();
+};
+
+/** Vercel's x-vercel-ip-city header is RFC 3986 percent-encoded */
+const decodeHeader = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 };
 
 const needsProvinceCode = (countryCode?: string): boolean => {

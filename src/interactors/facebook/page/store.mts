@@ -7,7 +7,7 @@ import type { Page } from './pageMap.mjs';
 
 export const store = async (page: Page, emailAddress: string, fields: JsonValue, emailOptIn: boolean, smsOptIn: boolean, firstName?: string, telephoneNumber?: string): Promise<Result<string>> => {
   const leadPayload: LeadPayload = {
-    ipAddress: '127.0.0.1',
+    ipAddress: null, // Meta doesn't share the IP address of someone who submits a lead form
     school: page.schoolName,
     emailAddress,
     firstName: firstName ?? null,
