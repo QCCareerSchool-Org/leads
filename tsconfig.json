@@ -50,6 +50,7 @@
   "include": [
     "src",
     "__test__",
+    "browser-detect.d.ts",
   ],
   "exclude": [
     "prisma"

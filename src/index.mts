@@ -14,7 +14,6 @@ import { handleLeadsPost } from './handlers/handleLeadsPost.mjs';
 import { handleTelephoneNumberPost } from './handlers/handleTelephoneNumberPost.mjs';
 import { handleTelephoneNumberPut } from './handlers/handleTelephoneNumberPut.mjs';
 import { apiKeyMiddleware } from './middleware/apiKey.mjs';
-import { browserDetectMiddleware } from './middleware/browserDetect.mjs';
 import { geoLocationMiddleware } from './middleware/geoLocation.mjs';
 import { ipAddressMiddleware } from './middleware/ipAddress.mjs';
 import { rateLimitMiddleware } from './middleware/rateLimit.mjs';
@@ -54,7 +53,6 @@ app.use(express.urlencoded({ extended: false }));
 app.use(rateLimitMiddleware);
 app.use(ipAddressMiddleware);
 app.use(geoLocationMiddleware);
-app.use(browserDetectMiddleware);
 
 app.post('/', handleLeadsPost); // deprecated
 app.post('/leads', handleLeadsPost);

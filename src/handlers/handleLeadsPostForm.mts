@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { zfd } from 'zod-form-data';
 
 import { createContact } from '#src/lib/activecampaign.mjs';
+import { getClientDetails } from '#src/lib/getClientDetails.mjs';
 import { storeLead } from '#src/lib/storeLead.mjs';
 import type { PostLeadRequest } from '../domain/postLeadRequest.mjs';
 import { isSchoolName } from '../domain/school.mjs';
@@ -149,8 +150,14 @@ export const handleLeadsPostForm = async (req: Request, res: Response): Promise<
     ? '+1' + request.telephoneNumber
     : request.telephoneNumber;
 
+  // the form's values describe the visitor even when it was submitted through a server, so they come first
+  const client = getClientDetails(
+    { ipAddress: request.ip, userAgent: request.userAgent },
+    { ipAddress: res.locals.ipAddress, userAgent: req.headers['user-agent'] },
+  );
+
   const newLeadResult = await storeLead({
-    ipAddress: request.ip ?? (res.locals.ipAddress || null), // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    ipAddress: client.ipAddress,
     school: request.school,
     emailAddress: request.emailAddress,
     firstName: firstName || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
@@ -163,13 +170,17 @@ export const handleLeadsPostForm = async (req: Request, res: Response): Promise<
     city: city || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
     referrer: request.referrer || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
     gclid: request.gclid || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    gbraid: request.gbraid || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    wbraid: request.wbraid || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
     msclkid: request.msclkid || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    sessionAttributes: request.sessionAttributes || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    userAgent: client.userAgent,
     marketing,
     courses: request.courseCodes,
-    browserName: res.locals.browser?.name || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
-    browserVersion: res.locals.browser?.version || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
-    os: res.locals.browser?.os || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
-    mobile: res.locals.browser?.mobile ?? null,
+    browserName: client.browser?.name || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    browserVersion: client.browser?.version || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    os: client.browser?.os || null, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing
+    mobile: client.browser?.mobile ?? null,
     nonce: request.nonce,
     fbFields: null,
   });
@@ -213,7 +224,11 @@ const schema = zfd.formData({
   'emailOptIn': zfd.checkbox().optional(),
   'smsOptIn': zfd.checkbox().optional(),
   'gclid': zfd.text(z.string().optional()),
+  'gbraid': zfd.text(z.string().optional()),
+  'wbraid': zfd.text(z.string().optional()),
   'msclkid': zfd.text(z.string().optional()),
+  'sessionAttributes': zfd.text(z.string().optional()),
+  'userAgent': zfd.text(z.string().optional()),
   'utmSource': zfd.text(z.string().optional()),
   'utmMedium': zfd.text(z.string().optional()),
   'utmCampaign': zfd.text(z.string().optional()),

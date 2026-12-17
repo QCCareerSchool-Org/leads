@@ -10,7 +10,11 @@ export interface PostLeadRequest {
   emailOptIn?: boolean;
   smsOptIn?: boolean;
   gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
   msclkid?: string;
+  sessionAttributes?: string;
+  userAgent?: string;
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
